@@ -192,9 +192,10 @@ header {
       <div class="bubble">K</div>
     </div>
     <h1>KChat</h1>
-    <h2>Welcome back!</h2>
+    <h2 id="auth-heading">Welcome back!</h2>
     <p>Private testing · Sign in to continue</p>
     <div id="clerk-auth"></div>
+    <button id="auth-switch" disabled onclick="switchAuth()">Create an account</button>
     <p id="auth-status" role="status">Loading secure sign-in…</p>
     <small>© 2026 KH Games</small>
   </div>
@@ -276,6 +277,27 @@ function openPreview() {
   applyTheme();
   page("Chats");
 }
+let authMode = "signIn";
+let authMounted = false;
+function showAuth(mode) {
+  const clerk = window.Clerk;
+  const node = $("clerk-auth");
+  if (authMounted) {
+    if (authMode === "signIn") clerk.unmountSignIn(node);
+    else clerk.unmountSignUp(node);
+  }
+  authMode = mode;
+  const options = {routing:"hash", appearance:{variables:{colorPrimary:"#2585ef"}}};
+  if (mode === "signUp") clerk.mountSignUp(node, options);
+  else clerk.mountSignIn(node, options);
+  authMounted = true;
+  $("auth-heading").textContent = mode === "signUp" ? "Create your account" : "Welcome back!";
+  $("auth-switch").textContent = mode === "signUp" ? "Return to Sign in" : "Create an account";
+}
+function switchAuth() {
+  try { showAuth(authMode === "signIn" ? "signUp" : "signIn"); }
+  catch (error) { $("auth-status").textContent = "Could not open registration. Please reload."; console.error(error); }
+}
 window.addEventListener("load", async () => {
   try {
     if (!window.Clerk) throw new Error("SDK unavailable");
@@ -293,7 +315,8 @@ window.addEventListener("load", async () => {
         $("login").style.display = "grid";
       }
     };
-    window.Clerk.mountSignIn($("clerk-auth"), {appearance:{variables:{colorPrimary:"#2585ef"}}});
+    showAuth("signIn");
+    $("auth-switch").disabled = false;
     $("auth-status").textContent = "Invitation required for private testing.";
     window.Clerk.addListener(sync);
     sync();
