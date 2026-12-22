@@ -1,0 +1,595 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KChat</title>
+<style>
+:root {
+  --accent: #2585ef;
+  --bg: #081b40;
+  --panel: #10294e;
+  --text: #ffffff;
+  --muted: #9ab4d5;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+}
+body.white {
+  --bg: #edf3fc;
+  --panel: #ffffff;
+  --text: #14284b;
+  --muted: #63738c;
+}
+button, input, select {
+  font: inherit;
+  border: none;
+  border-radius: 12px;
+  padding: 13px;
+}
+button {
+  background: var(--accent);
+  color: white;
+  cursor: pointer;
+}
+input, select {
+  background: var(--panel);
+  color: var(--text);
+  outline: 1px solid #7894b344;
+}
+button:active { opacity: .7; }
+.logo {
+  width: 85px;
+  height: 85px;
+  background: linear-gradient(135deg,#3498ff,#08245c);
+  border-radius: 24px;
+  display: grid;
+  place-items: center;
+  margin: auto;
+}
+.bubble {
+  background: white;
+  color: #103c91;
+  border-radius: 15px 15px 15px 3px;
+  font-size: 40px;
+  font-weight: 900;
+  width: 56px;
+  text-align: center;
+}
+#login {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: linear-gradient(145deg,#164783,#081b40);
+  color: white;
+}
+.loginbox {
+  width: min(100%,390px);
+  text-align: center;
+}
+.loginbox input, .loginbox button {
+  width: 100%;
+  margin: 6px 0;
+}
+.loginbox input {
+  background: #10294e;
+  color: white;
+}
+.tabs { display: flex; gap: 5px; }
+.tabs button { padding: 10px 4px; }
+.secondary { background: #ffffff18; }
+small { color: var(--muted); }
+#app {
+  height: 100dvh;
+  display: none;
+}
+aside {
+  width: 220px;
+  background: var(--panel);
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+aside button {
+  text-align: left;
+  background: transparent;
+  color: var(--text);
+}
+aside button.active {
+  background: var(--accent);
+  color: white;
+}
+main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+header {
+  padding: 18px;
+  background: var(--panel);
+  font-weight: bold;
+}
+#content {
+  flex: 1;
+  overflow: auto;
+  padding: 20px;
+}
+.message {
+  background: var(--panel);
+  border-radius: 16px;
+  padding: 14px;
+  margin: 10px 0;
+  overflow-wrap: anywhere;
+}
+.message p { margin: 10px 0; }
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.actions button {
+  padding: 7px;
+  font-size: 12px;
+  background: #7894b333;
+  color: var(--text);
+}
+#composer {
+  display: flex;
+  gap: 8px;
+  padding: 12px;
+}
+#composer input { flex: 1; min-width: 0; }
+.card {
+  background: var(--panel);
+  padding: 18px;
+  border-radius: 18px;
+  margin-bottom: 12px;
+}
+.colors { display: flex; gap: 12px; }
+.color {
+  width: 45px;
+  height: 45px;
+  border-radius: 50%;
+}
+#replybar {
+  padding: 8px 16px;
+  color: var(--muted);
+}
+@media(max-width: 650px) {
+  #app { flex-direction: column-reverse; }
+  aside {
+    width: 100%;
+    flex-direction: row;
+    overflow-x: auto;
+    padding: 8px;
+    padding-bottom: max(8px,env(safe-area-inset-bottom));
+  }
+  aside button {
+    flex-shrink: 0;
+    font-size: 12px;
+    text-align: center;
+  }
+  aside h2, aside footer { display: none; }
+  main { min-height: 0; }
+}
+</style>
+</head>
+<body>
+
+<section id="login">
+  <div class="loginbox">
+    <div class="logo">
+      <div class="bubble">K</div>
+    </div>
+    <h1>KChat</h1>
+    <h2>Welcome back!</h2>
+    <p>Sign-in interface preview</p>
+
+    <div class="tabs">
+      <button onclick="method('Email')">Email</button>
+      <button onclick="method('Username')">Username</button>
+      <button onclick="method('Phone')">Phone</button>
+    </div>
+
+    <input id="identity" placeholder="Email address" disabled>
+    <input placeholder="Password" type="password" disabled>
+
+    <button onclick="authNotice()">Sign in</button>
+    <button class="secondary" onclick="authNotice()">
+      Continue with Google
+    </button>
+    <button class="secondary" onclick="authNotice()">
+      Create an account
+    </button>
+
+    <p>Authentication is not connected.</p>
+    <button onclick="openPreview()">Preview KChat</button>
+    <small>© 2026 KH Games</small>
+  </div>
+</section>
+
+<div id="app">
+  <aside id="nav">
+    <h2>KChat</h2>
+    <button onclick="page('Chats')">💬 Chats</button>
+    <button onclick="page('Friends')">👥 Friends</button>
+    <button onclick="page('Communities')">🌐 Communities</button>
+    <button onclick="page('Calls')">📞 Calls</button>
+    <button onclick="page('Notifications')">🔔 Notifications</button>
+    <button onclick="page('Profile')">👤 Profile</button>
+    <button onclick="page('Settings')">⚙️ Settings</button>
+    <footer><small>© 2026 KH Games</small></footer>
+  </aside>
+
+  <main>
+    <header id="heading">Chats</header>
+    <div id="content"></div>
+    <div id="replybar"></div>
+    <form id="composer">
+      <input id="message" placeholder="Write a message..." maxlength="2000" autocomplete="off">
+      <button type="submit">Send ➤</button>
+    </form>
+  </main>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+
+function load(key, fallback) {
+  try {
+    return JSON.parse(localStorage.getItem("kchat_"+key)) ?? fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+function save(key,value) {
+  localStorage.setItem("kchat_"+key,JSON.stringify(value));
+}
+
+let messages = load("messages",[]);
+let communities = load("communities",[]);
+let username = load("username","KChatUser");
+let theme = load("theme","System");
+let accent = load("accent","#2585ef");
+let sound = load("sound",true);
+let privacy = load("privacy",{
+  requests:true,
+  hideStatus:false,
+  privateContact:true,
+  friendsCalls:true
+});
+let replying = null;
+let currentPage = "Chats";
+
+function escapeText(text) {
+  const el = document.createElement("span");
+  el.textContent = String(text);
+  return el.innerHTML.replace(/"/g,"&quot;").replace(/'/g,"&#39;");
+}
+
+function method(name) {
+  $("identity").placeholder = name === "Phone"
+    ? "Phone number"
+    : name === "Email" ? "Email address" : "Username";
+}
+
+function authNotice() {
+  alert("Secure authentication must be connected first. No credentials are collected in this preview.");
+}
+
+function openPreview() {
+  $("login").style.display = "none";
+  $("app").style.display = "flex";
+  applyTheme();
+  page("Chats");
+}
+
+function applyTheme() {
+  const light = theme === "White" ||
+    (theme === "System" &&
+    matchMedia("(prefers-color-scheme: light)").matches);
+  document.body.classList.toggle("white",light);
+  document.documentElement.style.setProperty("--accent",accent);
+}
+
+matchMedia("(prefers-color-scheme: light)")
+  .addEventListener("change",applyTheme);
+
+function digitalPop() {
+  if(!sound) return;
+  const Audio = window.AudioContext || window.webkitAudioContext;
+  if(!Audio) return;
+  const ctx = new Audio();
+  ctx.resume();
+  [680,1080].forEach((f,i)=>{
+    const o = ctx.createOscillator();
+    const g = ctx.createGain();
+    const t = ctx.currentTime+i*.085;
+    o.type="sine";
+    o.frequency.setValueAtTime(f,t);
+    o.frequency.exponentialRampToValueAtTime(f*.84,t+.12);
+    g.gain.setValueAtTime(.001,t);
+    g.gain.exponentialRampToValueAtTime(.19,t+.008);
+    g.gain.exponentialRampToValueAtTime(.001,t+.13);
+    o.connect(g);
+    g.connect(ctx.destination);
+    o.start(t);
+    o.stop(t+.14);
+  });
+  setTimeout(()=>ctx.close(),500);
+}
+
+function page(name) {
+  currentPage = name;
+  $("heading").textContent = name;
+  $("composer").style.display = name==="Chats"?"flex":"none";
+  $("replybar").style.display = name==="Chats"?"block":"none";
+
+  document.querySelectorAll("aside button").forEach(b=>{
+    b.classList.toggle("active",b.textContent.includes(name));
+  });
+
+  if(name==="Chats") renderMessages();
+
+  if(name==="Friends") {
+    $("content").innerHTML = `
+      <h2>Friends</h2>
+      <div class="card">
+        No connected friends yet.
+        <p>Friend requests require an online backend.</p>
+      </div>`;
+  }
+
+  if(name==="Communities") {
+    $("content").innerHTML = `
+      <h2>Communities</h2>
+      <button onclick="createCommunity()">+ Create community</button>
+      <p><small>Local community previews</small></p>
+      ${communities.map(c=>`
+        <div class="card">
+          <h3>${escapeText(c)}</h3>
+          # general<br><br>
+          # announcements<br><br>
+          🔊 Voice channel (offline)
+        </div>`).join("")}`;
+  }
+
+  if(name==="Calls") {
+    $("content").innerHTML = `
+      <h2>Calls</h2>
+      <div class="card">Voice and video calls are not connected yet.</div>`;
+  }
+
+  if(name==="Notifications") {
+    $("content").innerHTML = `
+      <h2>Notifications</h2>
+      <div class="card">
+        You're all caught up!
+        <p>Notification sound: Digital Pop</p>
+        <button onclick="digitalPop()">▶ Play sound</button>
+      </div>`;
+  }
+
+  if(name==="Profile") {
+    $("content").innerHTML = `
+      <div class="card">
+        <div class="logo"><div class="bubble">K</div></div>
+        <h2>@${escapeText(username)}</h2>
+        <small>Local preview profile</small>
+        <p>Username: 6–23 characters</p>
+        <input id="newname" maxlength="23" value="${escapeText(username)}">
+        <button onclick="updateName()">Save</button>
+      </div>
+      <div class="card">
+        <h3>KChat badges</h3>
+        🔵 Verified<br><br>
+        🌟 YouTuber Star
+        <p><small>Badge approval requires a backend.</small></p>
+      </div>`;
+  }
+
+  if(name==="Settings") renderSettings();
+}
+
+function renderMessages() {
+  $("content").innerHTML = `
+    <div class="card">
+      <strong>Welcome to KChat!</strong>
+      <p>This is your local test chat. Messages stay on this device.</p>
+    </div>
+    ${messages.map((m,i)=>`
+      <div class="message">
+        <strong>${escapeText(m.author)}</strong>
+        <small> ${escapeText(m.time)}</small>
+        ${m.pin?" 📌":""}
+        ${m.reply?`<p><small>↪ ${escapeText(m.reply)}</small></p>`:""}
+        <p>${escapeText(m.text)}</p>
+        ${m.edited?"<small>Edited</small>":""}
+        ${m.reaction?`<p>${escapeText(m.reaction)}</p>`:""}
+        <div class="actions">
+          <button onclick="reply(${i})">Reply</button>
+          <button onclick="edit(${i})">Edit</button>
+          <button onclick="removeMessage(${i})">Delete</button>
+          <button onclick="react(${i})">😀 React</button>
+          <button onclick="pin(${i})">${m.pin?"Unpin":"Pin"}</button>
+        </div>
+      </div>`).join("")}`;
+  $("content").scrollTop = $("content").scrollHeight;
+}
+
+$("composer").onsubmit = e=>{
+  e.preventDefault();
+  const text = $("message").value.trim();
+  if(!text) return;
+
+  messages.push({
+    author:username,
+    text,
+    time:new Date().toLocaleTimeString([],{
+      hour:"2-digit",minute:"2-digit"
+    }),
+    reply:replying
+  });
+
+  save("messages",messages);
+  $("message").value="";
+  replying=null;
+  $("replybar").textContent="";
+  renderMessages();
+  digitalPop();
+};
+
+function reply(i) {
+  replying=messages[i].text;
+  $("replybar").textContent="Replying to: "+replying;
+  $("message").focus();
+}
+
+function edit(i) {
+  const text=prompt("Edit message",messages[i].text);
+  if(text && text.trim()) {
+    messages[i].text=text.trim().slice(0,2000);
+    messages[i].edited=true;
+    save("messages",messages);
+    renderMessages();
+  }
+}
+
+function removeMessage(i) {
+  if(confirm("Delete this message?")) {
+    messages.splice(i,1);
+    save("messages",messages);
+    renderMessages();
+  }
+}
+
+function react(i) {
+  const emoji=prompt("Choose an emoji","👍");
+  if(emoji) {
+    messages[i].reaction=emoji.slice(0,20);
+    save("messages",messages);
+    renderMessages();
+  }
+}
+
+function pin(i) {
+  messages[i].pin=!messages[i].pin;
+  save("messages",messages);
+  renderMessages();
+}
+
+function createCommunity() {
+  const name=prompt("Community name");
+  if(name && name.trim()) {
+    communities.push(name.trim().slice(0,50));
+    save("communities",communities);
+    page("Communities");
+  }
+}
+
+function updateName() {
+  const name=$("newname").value.trim();
+  if(!/^[A-Za-z0-9_]{6,23}$/.test(name)) {
+    alert("Use 6–23 letters, numbers or underscores.");
+    return;
+  }
+  username=name;
+  save("username",username);
+  page("Profile");
+}
+
+function renderSettings() {
+  $("content").innerHTML=`
+    <h2>Settings</h2>
+
+    <div class="card">
+      <h3>Appearance</h3>
+      <select onchange="setTheme(this.value)">
+        ${["Dark","White","System"].map(t=>
+          `<option ${theme===t?"selected":""}>${t}</option>`
+        ).join("")}
+      </select>
+      <h3>Accent color</h3>
+      <div class="colors">
+        <button class="color" style="background:#2585ef" onclick="setAccent('#2585ef')"></button>
+        <button class="color" style="background:#f97316" onclick="setAccent('#f97316')"></button>
+        <button class="color" style="background:#9333ea" onclick="setAccent('#9333ea')"></button>
+        <button class="color" style="background:#22c55e" onclick="setAccent('#22c55e')"></button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Sounds</h3>
+      <label>
+        <input type="checkbox" ${sound?"checked":""}
+          onchange="sound=this.checked;save('sound',sound)">
+        Digital Pop
+      </label>
+      <p><button onclick="digitalPop()">Test sound</button></p>
+    </div>
+
+    <div class="card">
+      <h3>Privacy preferences</h3>
+      ${[
+        ["requests","Approve friend requests"],
+        ["hideStatus","Hide online status"],
+        ["privateContact","Keep contact information private"],
+        ["friendsCalls","Only friends can call"]
+      ].map(([key,label])=>`
+        <p><label>
+          <input type="checkbox" ${privacy[key]?"checked":""}
+            onchange="setPrivacy('${key}',this.checked)">
+          ${label}
+        </label></p>`).join("")}
+      <p>Seen indicators: Disabled</p>
+      <small>These preferences are saved locally. Online enforcement requires a backend.</small>
+    </div>
+
+    <div class="card">
+      <h3>About KChat</h3>
+      <p>Developed by KH Games</p>
+      <p>Group chat target: 25 members</p>
+      <p>Community target: No fixed limit</p>
+      <p>Support: kchatofficial@gmail.com</p>
+      <small>Local prototype</small>
+    </div>
+
+    <button onclick="closePreview()">Exit preview</button>
+  `;
+}
+
+function setTheme(value) {
+  theme=value;
+  save("theme",theme);
+  applyTheme();
+}
+
+function setAccent(value) {
+  accent=value;
+  save("accent",accent);
+  applyTheme();
+}
+
+function setPrivacy(key,value) {
+  privacy[key]=value;
+  save("privacy",privacy);
+}
+
+function closePreview() {
+  $("app").style.display="none";
+  $("login").style.display="grid";
+}
+
+applyTheme();
+</script>
+</body>
+</html>
