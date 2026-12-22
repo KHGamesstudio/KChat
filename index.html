@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -180,14 +181,8 @@ header {
   main { min-height: 0; }
 }
 </style>
-
-<script
-  async
-  crossorigin="anonymous"
-  data-clerk-publishable-key="pk_test_Ym9zcy1tdWRmaXNoLTMxNy5jbGVyay5hY2NvdW50cy5kZXYk"
-  src="https://boss-mudfish-317.clerk.accounts.dev/npm/@clerk/clerk-js@5/dist/clerk.browser.js">
-</script>
-
+<script defer crossorigin="anonymous" src="https://boss-mudfish-317.clerk.accounts.dev/npm/@clerk/ui@1/dist/ui.browser.js"></script>
+<script defer crossorigin="anonymous" data-clerk-publishable-key="pk_test_Ym9zcy1tdWRmaXNoLTMxNy5jbGVyay5hY2NvdW50cy5kZXYk" src="https://boss-mudfish-317.clerk.accounts.dev/npm/@clerk/clerk-js@6/dist/clerk.browser.js"></script>
 </head>
 <body>
 
@@ -200,9 +195,7 @@ header {
     <h2>Welcome back!</h2>
     <p>Private testing · Sign in to continue</p>
     <div id="clerk-auth"></div>
-    <p id="auth-status" role="status">
-      Loading secure sign-in…
-    </p>
+    <p id="auth-status" role="status">Loading secure sign-in…</p>
     <small>© 2026 KH Games</small>
   </div>
 </section>
@@ -225,10 +218,7 @@ header {
     <div id="content"></div>
     <div id="replybar"></div>
     <form id="composer">
-      <input id="message"
-        placeholder="Write a message..."
-        maxlength="2000"
-        autocomplete="off">
+      <input id="message" placeholder="Write a message..." maxlength="2000" autocomplete="off">
       <button type="submit">Send ➤</button>
     </form>
   </main>
@@ -238,24 +228,16 @@ header {
 const $ = id => document.getElementById(id);
 
 let accountScope = "locked";
-
 function load(key, fallback) {
   try {
-    return JSON.parse(
-      localStorage.getItem(
-        "kchat_"+accountScope+"_"+key
-      )
-    ) ?? fallback;
+    return JSON.parse(localStorage.getItem("kchat_"+accountScope+"_"+key)) ?? fallback;
   } catch {
     return fallback;
   }
 }
 
 function save(key,value) {
-  localStorage.setItem(
-    "kchat_"+accountScope+"_"+key,
-    JSON.stringify(value)
-  );
+  localStorage.setItem("kchat_"+accountScope+"_"+key,JSON.stringify(value));
 }
 
 let messages = load("messages",[]);
@@ -264,30 +246,23 @@ let username = load("username","KChatUser");
 let theme = load("theme","System");
 let accent = load("accent","#2585ef");
 let sound = load("sound",true);
-
 let privacy = load("privacy",{
   requests:true,
   hideStatus:false,
   privateContact:true,
   friendsCalls:true
 });
-
 let replying = null;
 let currentPage = "Chats";
 
 function escapeText(text) {
   const el = document.createElement("span");
   el.textContent = String(text);
-  return el.innerHTML
-    .replace(/"/g,"&quot;")
-    .replace(/'/g,"&#39;");
+  return el.innerHTML.replace(/"/g,"&quot;").replace(/'/g,"&#39;");
 }
-
-// CLERK AUTHENTICATION
 
 function openPreview() {
   if (!window.Clerk?.user) return;
-
   accountScope = window.Clerk.user.id;
   messages = load("messages", []);
   communities = load("communities", []);
@@ -295,40 +270,22 @@ function openPreview() {
   theme = load("theme", "System");
   accent = load("accent", "#2585ef");
   sound = load("sound", true);
-
-  privacy = load("privacy", {
-    requests:true,
-    hideStatus:false,
-    privateContact:true,
-    friendsCalls:true
-  });
-
+  privacy = load("privacy", {requests:true,hideStatus:false,privateContact:true,friendsCalls:true});
   $("login").style.display = "none";
   $("app").style.display = "flex";
-
   applyTheme();
   page("Chats");
 }
-
 window.addEventListener("load", async () => {
   try {
-    if (!window.Clerk) {
-      throw new Error("SDK unavailable");
-    }
-
-    await window.Clerk.load();
-
+    if (!window.Clerk) throw new Error("SDK unavailable");
+    await window.Clerk.load({ ui: { ClerkUI: window.__internal_ClerkUICtor } });
     const sync = () => {
       if (window.Clerk.user) {
-        if (accountScope !== window.Clerk.user.id) {
-          openPreview();
-        }
+        if (accountScope !== window.Clerk.user.id) openPreview();
       } else {
         accountScope = "locked";
-        messages = [];
-        communities = [];
-        replying = null;
-
+        messages = []; communities = []; replying = null;
         $("content").replaceChildren();
         $("message").value = "";
         $("replybar").textContent = "";
@@ -336,105 +293,60 @@ window.addEventListener("load", async () => {
         $("login").style.display = "grid";
       }
     };
-
-    window.Clerk.mountSignIn(
-      $("clerk-auth"),
-      {
-        appearance:{
-          variables:{
-            colorPrimary:"#2585ef"
-          }
-        }
-      }
-    );
-
-    $("auth-status").textContent =
-      "Invitation required for private testing.";
-
+    window.Clerk.mountSignIn($("clerk-auth"), {appearance:{variables:{colorPrimary:"#2585ef"}}});
+    $("auth-status").textContent = "Invitation required for private testing.";
     window.Clerk.addListener(sync);
     sync();
-
   } catch (error) {
-    $("auth-status").textContent =
-      "Could not load sign-in. Check your connection and reload.";
-
+    $("auth-status").textContent = "Could not load sign-in. Check your connection and reload.";
     console.error(error);
   }
 });
-
-// THEMES
 
 function applyTheme() {
   const light = theme === "White" ||
     (theme === "System" &&
     matchMedia("(prefers-color-scheme: light)").matches);
-
   document.body.classList.toggle("white",light);
-
-  document.documentElement.style.setProperty(
-    "--accent",accent
-  );
+  document.documentElement.style.setProperty("--accent",accent);
 }
 
 matchMedia("(prefers-color-scheme: light)")
   .addEventListener("change",applyTheme);
 
-// DIGITAL POP SOUND
-
 function digitalPop() {
   if(!sound) return;
-
-  const Audio = window.AudioContext ||
-    window.webkitAudioContext;
-
+  const Audio = window.AudioContext || window.webkitAudioContext;
   if(!Audio) return;
-
   const ctx = new Audio();
   ctx.resume();
-
   [680,1080].forEach((f,i)=>{
     const o = ctx.createOscillator();
     const g = ctx.createGain();
     const t = ctx.currentTime+i*.085;
-
     o.type="sine";
     o.frequency.setValueAtTime(f,t);
-    o.frequency.exponentialRampToValueAtTime(
-      f*.84,t+.12
-    );
-
+    o.frequency.exponentialRampToValueAtTime(f*.84,t+.12);
     g.gain.setValueAtTime(.001,t);
     g.gain.exponentialRampToValueAtTime(.19,t+.008);
     g.gain.exponentialRampToValueAtTime(.001,t+.13);
-
     o.connect(g);
     g.connect(ctx.destination);
     o.start(t);
     o.stop(t+.14);
   });
-
   setTimeout(()=>ctx.close(),500);
 }
-
-// NAVIGATION
 
 function page(name) {
   currentPage = name;
   $("heading").textContent = name;
+  $("composer").style.display = name==="Chats"?"flex":"none";
+  $("replybar").style.display = name==="Chats"?"block":"none";
 
-  $("composer").style.display =
-    name==="Chats"?"flex":"none";
-
-  $("replybar").style.display =
-    name==="Chats"?"block":"none";
-
-  document.querySelectorAll("aside button")
-    .forEach(b=>{
-      b.classList.toggle(
-        "active",
-        b.textContent.includes(name)
-      );
-    });
+  document.querySelectorAll("aside button").forEach(b=>{
+    b.classList.toggle("active",b.textContent.includes(name));
+  });
 
   if(name==="Chats") renderMessages();
 
@@ -450,13 +362,8 @@ function page(name) {
   if(name==="Communities") {
     $("content").innerHTML = `
       <h2>Communities</h2>
-
-      <button onclick="createCommunity()">
-        + Create community
-      </button>
-
+      <button onclick="createCommunity()">+ Create community</button>
       <p><small>Local community previews</small></p>
-
       ${communities.map(c=>`
         <div class="card">
           <h3>${escapeText(c)}</h3>
@@ -469,9 +376,7 @@ function page(name) {
   if(name==="Calls") {
     $("content").innerHTML = `
       <h2>Calls</h2>
-      <div class="card">
-        Voice and video calls are not connected yet.
-      </div>`;
+      <div class="card">Voice and video calls are not connected yet.</div>`;
   }
 
   if(name==="Notifications") {
@@ -480,119 +385,76 @@ function page(name) {
       <div class="card">
         You're all caught up!
         <p>Notification sound: Digital Pop</p>
-        <button onclick="digitalPop()">
-          ▶ Play sound
-        </button>
+        <button onclick="digitalPop()">▶ Play sound</button>
       </div>`;
   }
 
   if(name==="Profile") {
     $("content").innerHTML = `
       <div class="card">
-
-        <div class="logo">
-          <div class="bubble">K</div>
-        </div>
-
+        <div class="logo"><div class="bubble">K</div></div>
         <h2>@${escapeText(username)}</h2>
         <small>Signed-in profile</small>
-
         <p>Username: 6–23 characters</p>
-
-        <input id="newname"
-          maxlength="23"
-          value="${escapeText(username)}">
-
+        <input id="newname" maxlength="23" value="${escapeText(username)}">
         <button onclick="updateName()">Save</button>
-
       </div>
-
       <div class="card">
         <h3>KChat badges</h3>
         🔵 Verified<br><br>
         🌟 YouTuber Star
-        <p>
-          <small>Badge approval requires a backend.</small>
-        </p>
+        <p><small>Badge approval requires a backend.</small></p>
       </div>`;
   }
 
   if(name==="Settings") renderSettings();
 }
 
-// CHAT SYSTEM
-
 function renderMessages() {
   $("content").innerHTML = `
     <div class="card">
       <strong>Welcome to KChat!</strong>
-      <p>
-        This is your local test chat.
-        Messages stay on this device.
-      </p>
+      <p>This is your local test chat. Messages stay on this device.</p>
     </div>
-
     ${messages.map((m,i)=>`
       <div class="message">
-
         <strong>${escapeText(m.author)}</strong>
         <small> ${escapeText(m.time)}</small>
-
         ${m.pin?" 📌":""}
-
-        ${m.reply?
-          `<p><small>↪ ${escapeText(m.reply)}</small></p>`
-          :""}
-
+        ${m.reply?`<p><small>↪ ${escapeText(m.reply)}</small></p>`:""}
         <p>${escapeText(m.text)}</p>
-
         ${m.edited?"<small>Edited</small>":""}
-
-        ${m.reaction?
-          `<p>${escapeText(m.reaction)}</p>`
-          :""}
-
+        ${m.reaction?`<p>${escapeText(m.reaction)}</p>`:""}
         <div class="actions">
           <button onclick="reply(${i})">Reply</button>
           <button onclick="edit(${i})">Edit</button>
           <button onclick="removeMessage(${i})">Delete</button>
           <button onclick="react(${i})">😀 React</button>
-          <button onclick="pin(${i})">
-            ${m.pin?"Unpin":"Pin"}
-          </button>
+          <button onclick="pin(${i})">${m.pin?"Unpin":"Pin"}</button>
         </div>
-
       </div>`).join("")}`;
-
-  $("content").scrollTop =
-    $("content").scrollHeight;
+  $("content").scrollTop = $("content").scrollHeight;
 }
 
 $("composer").onsubmit = e=>{
   e.preventDefault();
-
   if (!window.Clerk?.user) return;
-
   const text = $("message").value.trim();
-
   if(!text) return;
 
   messages.push({
     author:username,
     text,
     time:new Date().toLocaleTimeString([],{
-      hour:"2-digit",
-      minute:"2-digit"
+      hour:"2-digit",minute:"2-digit"
     }),
     reply:replying
   });
 
   save("messages",messages);
-
   $("message").value="";
   replying=null;
   $("replybar").textContent="";
-
   renderMessages();
   digitalPop();
 };
@@ -604,15 +466,10 @@ function reply(i) {
 }
 
 function edit(i) {
-  const text=prompt(
-    "Edit message",
-    messages[i].text
-  );
-
+  const text=prompt("Edit message",messages[i].text);
   if(text && text.trim()) {
     messages[i].text=text.trim().slice(0,2000);
     messages[i].edited=true;
-
     save("messages",messages);
     renderMessages();
   }
@@ -628,7 +485,6 @@ function removeMessage(i) {
 
 function react(i) {
   const emoji=prompt("Choose an emoji","👍");
-
   if(emoji) {
     messages[i].reaction=emoji.slice(0,20);
     save("messages",messages);
@@ -642,11 +498,8 @@ function pin(i) {
   renderMessages();
 }
 
-// COMMUNITIES
-
 function createCommunity() {
   const name=prompt("Community name");
-
   if(name && name.trim()) {
     communities.push(name.trim().slice(0,50));
     save("communities",communities);
@@ -654,32 +507,18 @@ function createCommunity() {
   }
 }
 
-// ACCOUNT PROFILE
-
 async function updateName() {
   const name=$("newname").value.trim();
-
   if(!/^[A-Za-z0-9_]{6,23}$/.test(name)) {
-    alert("Use 6–23 letters, numbers or underscores.");
-    return;
+    alert("Use 6–23 letters, numbers or underscores."); return;
   }
-
   try {
     if (!window.Clerk?.user) return;
-
-    await window.Clerk.user.update({
-      username:name
-    });
-
+    await window.Clerk.user.update({username:name});
     username=window.Clerk.user.username;
     page("Profile");
-
-  } catch {
-    alert("Username could not be updated. It may already be taken.");
-  }
+  } catch { alert("Username could not be updated. It may already be taken."); }
 }
-
-// SETTINGS
 
 function renderSettings() {
   $("content").innerHTML=`
@@ -687,85 +526,45 @@ function renderSettings() {
 
     <div class="card">
       <h3>Appearance</h3>
-
       <select onchange="setTheme(this.value)">
         ${["Dark","White","System"].map(t=>
-          `<option ${theme===t?"selected":""}>
-            ${t}
-          </option>`
+          `<option ${theme===t?"selected":""}>${t}</option>`
         ).join("")}
       </select>
-
       <h3>Accent color</h3>
-
       <div class="colors">
-
-        <button class="color"
-          style="background:#2585ef"
-          onclick="setAccent('#2585ef')">
-        </button>
-
-        <button class="color"
-          style="background:#f97316"
-          onclick="setAccent('#f97316')">
-        </button>
-
-        <button class="color"
-          style="background:#9333ea"
-          onclick="setAccent('#9333ea')">
-        </button>
-
-        <button class="color"
-          style="background:#22c55e"
-          onclick="setAccent('#22c55e')">
-        </button>
-
+        <button class="color" style="background:#2585ef" onclick="setAccent('#2585ef')"></button>
+        <button class="color" style="background:#f97316" onclick="setAccent('#f97316')"></button>
+        <button class="color" style="background:#9333ea" onclick="setAccent('#9333ea')"></button>
+        <button class="color" style="background:#22c55e" onclick="setAccent('#22c55e')"></button>
       </div>
     </div>
 
     <div class="card">
       <h3>Sounds</h3>
-
       <label>
-        <input type="checkbox"
-          ${sound?"checked":""}
+        <input type="checkbox" ${sound?"checked":""}
           onchange="sound=this.checked;save('sound',sound)">
         Digital Pop
       </label>
-
-      <p>
-        <button onclick="digitalPop()">Test sound</button>
-      </p>
+      <p><button onclick="digitalPop()">Test sound</button></p>
     </div>
 
     <div class="card">
       <h3>Privacy preferences</h3>
-
       ${[
         ["requests","Approve friend requests"],
         ["hideStatus","Hide online status"],
         ["privateContact","Keep contact information private"],
         ["friendsCalls","Only friends can call"]
       ].map(([key,label])=>`
-
-        <p>
-          <label>
-            <input type="checkbox"
-              ${privacy[key]?"checked":""}
-              onchange="setPrivacy('${key}',this.checked)">
-            ${label}
-          </label>
-        </p>
-
-      `).join("")}
-
+        <p><label>
+          <input type="checkbox" ${privacy[key]?"checked":""}
+            onchange="setPrivacy('${key}',this.checked)">
+          ${label}
+        </label></p>`).join("")}
       <p>Seen indicators: Disabled</p>
-
-      <small>
-        These preferences are saved locally.
-        Online enforcement requires a backend.
-      </small>
-
+      <small>These preferences are saved locally. Online enforcement requires a backend.</small>
     </div>
 
     <div class="card">
@@ -798,20 +597,12 @@ function setPrivacy(key,value) {
   save("privacy",privacy);
 }
 
-// SIGN OUT
-
 async function closePreview() {
-  try {
-    await window.Clerk.signOut();
-    location.reload();
-
-  } catch {
-    alert("Sign-out failed. Please try again.");
-  }
+  try { await window.Clerk.signOut(); location.reload(); }
+  catch { alert("Sign-out failed. Please try again."); }
 }
 
 applyTheme();
 </script>
-
 </body>
 </html>
